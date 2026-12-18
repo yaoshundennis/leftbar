@@ -1,0 +1,249 @@
+import Foundation
+
+enum ClaudeCache {
+    static let directoryName = "AIUsageMenu"
+    static let fileName = "claude-usage.json"
+
+    static func fileURL(for provider: UsageProvider = .claude) -> URL {
+        if let override = ProcessInfo.processInfo.environment["AI_USAGE_CLAUDE_CACHE"], !override.isEmpty {
+            return URL(fileURLWithPath: override)
+        }
+        precondition(provider == .claude)
+        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        return base.appendingPathComponent(directoryName, isDirectory: true)
+            .appendingPathComponent(fileName)
+    }
+
+    static func read(_ provider: UsageProvider = .claude) throws -> ProviderUsage {
+        precondition(provider == .claude)
+        let data = try Data(contentsOf: fileURL(for: provider))
+        return try JSONDecoder().decode(ProviderUsage.self, from: data)
+    }
+
+    static func write(_ usage: ProviderUsage) throws {
+        let directory = fileURL(for: usage.provider).deletingLastPathComponent()
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        try encoder.encode(usage).write(to: fileURL(for: usage.provider), options: [.atomic])
+    }
+
+    static func writeSnapshot(windows: [UsageWindow]) {
+        guard !windows.isEmpty else { return }
+        let usage = ProviderUsage(
+            provider: .claude,
+            windows: windows,
+            fetchedAt: Date(),
+            source: "Claude Code 官方 status line"
+        )
+        try? write(usage)
+    }
+}
+
+enum ClaudeStatuslineBridge {
+    static func run() -> Int32 {
+        let input = FileHandle.standardInput.readDataToEndOfFile()
+        let summary = ingest(input)
+        print(summary ?? "Claude 用量等待資料")
+        return 0
+    }
+
+    static func ingest(_ input: Data) -> String? {
+        guard
+            let root = try? JSONSerialization.jsonObject(with: input) as? [String: Any]
+        else {
+            return nil
+        }
+
+        let model = ((root["model"] as? [String: Any])?["display_name"] as? String) ?? "Claude"
+        guard let limits = root["rate_limits"] as? [String: Any] else {
+            return "\(model) · 用量等待首次回應"
+        }
+
+        let windows = parseWindows(from: limits)
+
+        guard !windows.isEmpty else {
+            return "\(model) · 用量等待資料"
+        }
+
+        ClaudeCache.writeSnapshot(windows: windows)
+        let summary = windows.map { "\($0.label) \(UsageFormatters.percent($0.usedPercent))" }.joined(separator: " · ")
+        return "\(model) · \(summary)"
+    }
+
+    static func parseWindows(from limits: [String: Any]) -> [UsageWindow] {
+        var windows: [UsageWindow] = []
+        if let fiveHour = parseWindow(
+            limits["five_hour"],
+            id: "claude-five-hour",
+            label: "5 小時",
+            minutes: 300
+        ) {
+            windows.append(fiveHour)
+        }
+        if let sevenDay = parseWindow(
+            limits["seven_day"],
+            id: "claude-seven-day",
+            label: "7天",
+            minutes: 10_080
+        ) {
+            windows.append(sevenDay)
+        }
+
+        // Claude Code does not currently guarantee a Fable field in statusLine.
+        // Accept both names if Anthropic exposes either one in a future release.
+        let fableRaw = limits["seven_day_fable"] ?? limits["seven_day_overage_included"]
+        if let fable = parseWindow(
+            fableRaw,
+            id: "claude-fable-seven-day",
+            label: "Fable · 7 天",
+            minutes: 10_080
+        ) {
+            windows.append(fable)
+        }
+        return windows
+    }
+
+    private static func parseWindow(_ raw: Any?, id: String, label: String, minutes: Int) -> UsageWindow? {
+        guard
+            let item = raw as? [String: Any],
+            let percent = (item["used_percentage"] as? NSNumber)?.doubleValue
+        else { return nil }
+        let timestamp = (item["resets_at"] as? NSNumber)?.doubleValue
+        return UsageWindow(
+            id: id,
+            label: label,
+            usedPercent: percent,
+            durationMinutes: minutes,
+            resetsAt: timestamp.map(Date.init(timeIntervalSince1970:))
+        )
+    }
+}
+
+enum ClaudeStatuslineProxy {
+    static func run(backupPath: String?) -> Int32 {
+        let input = FileHandle.standardInput.readDataToEndOfFile()
+        let fallback = ClaudeStatuslineBridge.ingest(input) ?? "Claude 用量等待資料"
+
+        guard
+            let backupPath,
+            let data = try? Data(contentsOf: URL(fileURLWithPath: backupPath)),
+            let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+            let statusLine = root["statusLine"] as? [String: Any],
+            let command = statusLine["command"] as? String,
+            !command.isEmpty
+        else {
+            print(fallback)
+            return 0
+        }
+
+        let process = Process()
+        let inputPipe = Pipe()
+        process.executableURL = URL(fileURLWithPath: "/bin/zsh")
+        process.arguments = ["-lc", command]
+        process.standardInput = inputPipe
+        process.standardOutput = FileHandle.standardOutput
+        process.standardError = FileHandle.standardError
+
+        do {
+            try process.run()
+            inputPipe.fileHandleForWriting.write(input)
+            try? inputPipe.fileHandleForWriting.close()
+            process.waitUntilExit()
+            return process.terminationStatus
+        } catch {
+            print(fallback)
+            return 0
+        }
+    }
+}
+
+enum ClaudeStatuslineInstallResult: Equatable {
+    case installed(backup: URL?)
+    case installedAlongside(backup: URL)
+    case alreadyInstalled
+}
+
+enum ClaudeStatuslineInstallError: LocalizedError {
+    case invalidSettings
+    case executableUnavailable
+
+    var errorDescription: String? {
+        switch self {
+        case .invalidSettings:
+            return "Claude 設定檔格式無法辨識。"
+        case .executableUnavailable:
+            return "找不到目前 App 的執行檔。"
+        }
+    }
+}
+
+enum ClaudeStatuslineInstaller {
+    static var settingsURL: URL {
+        if let override = ProcessInfo.processInfo.environment["AI_USAGE_CLAUDE_SETTINGS"], !override.isEmpty {
+            return URL(fileURLWithPath: override)
+        }
+        return URL(fileURLWithPath: NSHomeDirectory())
+            .appendingPathComponent(".claude", isDirectory: true)
+            .appendingPathComponent("settings.json")
+    }
+
+    static func install(
+        executableURL: URL? = Bundle.main.executableURL,
+        settingsURL overrideSettingsURL: URL? = nil
+    ) throws -> ClaudeStatuslineInstallResult {
+        guard let executableURL else { throw ClaudeStatuslineInstallError.executableUnavailable }
+        let manager = FileManager.default
+        let settings = overrideSettingsURL ?? settingsURL
+        var root: [String: Any] = [:]
+        var backupURL: URL?
+        var existingStatusLine: [String: Any]?
+
+        if manager.fileExists(atPath: settings.path) {
+            let data = try Data(contentsOf: settings)
+            guard let decoded = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+                throw ClaudeStatuslineInstallError.invalidSettings
+            }
+            root = decoded
+
+            if let existing = root["statusLine"] as? [String: Any],
+               let command = existing["command"] as? String {
+                if command.contains("--claude-statusline") || command.contains("--claude-statusline-proxy") {
+                    return .alreadyInstalled
+                }
+                existingStatusLine = existing
+            }
+
+            let formatter = ISO8601DateFormatter()
+            let stamp = formatter.string(from: Date()).replacingOccurrences(of: ":", with: "-")
+            let candidate = settings.deletingLastPathComponent().appendingPathComponent("settings.backup-\(stamp).json")
+            try manager.copyItem(at: settings, to: candidate)
+            backupURL = candidate
+        } else {
+            try manager.createDirectory(at: settings.deletingLastPathComponent(), withIntermediateDirectories: true)
+        }
+
+        let quotedExecutable = shellQuote(executableURL.path)
+        if var existingStatusLine, let backupURL {
+            existingStatusLine["command"] = "\(quotedExecutable) --claude-statusline-proxy \(shellQuote(backupURL.path))"
+            root["statusLine"] = existingStatusLine
+        } else {
+            root["statusLine"] = [
+                "type": "command",
+                "command": "\(quotedExecutable) --claude-statusline",
+                "refreshInterval": 60,
+            ]
+        }
+
+        let data = try JSONSerialization.data(withJSONObject: root, options: [.prettyPrinted, .sortedKeys])
+        try data.write(to: settings, options: [.atomic])
+        if existingStatusLine != nil, let backupURL {
+            return .installedAlongside(backup: backupURL)
+        }
+        return .installed(backup: backupURL)
+    }
+
+    private static func shellQuote(_ value: String) -> String {
+        "'" + value.replacingOccurrences(of: "'", with: "'\\''") + "'"
+    }
+}
