@@ -1,22 +1,26 @@
 # AIUsage
 
-AIUsage 是一款 macOS 選單列工具，集中顯示 Claude 與 Codex 的訂閱用量及重置時間。
+AIUsage 在 macOS 選單列顯示 Claude 與 Codex 的訂閱用量和重置時間。
 
-## 資料來源
+[![macOS CI](https://github.com/yaoshundennis/ai-usage/actions/workflows/ci.yml/badge.svg)](https://github.com/yaoshundennis/ai-usage/actions/workflows/ci.yml)
 
-- Codex：透過官方 `codex app-server` 的 `account/rateLimits/read` 讀取，不直接解析或複製 `~/.codex/auth.json`。
-- Claude：透過 Claude Code 官方 status line 傳入的 `rate_limits` 欄位，僅把百分比、重置時間及更新時間寫入本機快取。
-- 工具不讀取對話正文、其他終端機的輸出、程式碼或客戶資料。背景續期只讀取自己啟動的官方 `/usage` 指令結果，且不保存該完整回應。
+## 安裝與使用
 
-Claude status line 用量會在 Claude Code 登入並完成一次模型回應後出現。即時模式讀取 macOS 鑰匙圈中的 Claude Code access token，透過 Anthropic 的相容介面查詢用量。refresh token 的傳送、輪替、鎖定與儲存由 Claude Code CLI 處理。Claude 桌面 App 與 Claude Code CLI 的登入狀態可能不同。
+1. 在 macOS 14 或更新版本上，從 [最新版本](https://github.com/yaoshundennis/ai-usage/releases/latest) 下載 `.dmg`。同一份安裝檔適用於 Apple Silicon 與 Intel Mac。
+2. 打開磁碟映像，將 `AIUsage.app` 拖進「應用程式」，再從「應用程式」開啟。
+3. 安裝並登入你要查看用量的 CLI。Codex 用量會自動載入。若要透過 Claude Code 的 status line 同步，在 AIUsage 選單按「啟用 Claude 同步」，再讓 Claude Code 完成一次回應。 [Codex CLI](https://developers.openai.com/codex/cli) · [Claude Code](https://docs.anthropic.com/en/docs/claude-code/getting-started)
 
-短期 access token 到期或用量查詢收到 HTTP 401 時，會先執行官方 Claude Code 內建的 `/usage` 指令，在背景嘗試續期，再重新讀取 Keychain 並查詢用量。這個本機指令以 safe mode 執行，不呼叫模型、不執行使用者 hooks 或工具，也不開啟登入瀏覽器。需使用支援非互動 `/usage` 的 Claude Code；已在 2.1.289 驗證。CLI 版本或回應格式不相容時，只顯示暫時無法更新並自動重試。
+下載版使用 ad hoc 簽章，尚未取得 Apple Developer ID 簽章或公證。若 macOS 提示無法驗證開發者，請先確認下載來源與 SHA-256，再依 Apple 的說明處理，或從原始碼建置。 [Apple 的 macOS App 安全說明](https://support.apple.com/zh-tw/102445)
 
-只有缺少登入資料、CLI 明確回報登入失效，或 CLI 在伺服器回傳 invalid_grant 後寫入失效標記時，Claude 區塊才顯示「重新登入 Claude」。網路、逾時、CLI 執行或格式錯誤不會要求登入；續期中斷時不把舊快取當成目前用量顯示。按下後由官方 `claude auth login --claudeai` 開啟瀏覽器並處理登入回呼、憑證儲存；AIUsage 不接收登入碼。登入成功後會自動跳過 30 分鐘的快取重新查詢用量，仍遵守伺服器的 Retry-After。可以取消登入，或在等待五分鐘逾時後重試。
+## 用量資料與隱私
 
-## 建置
+- **Codex** 透過 `codex app-server` 的 `account/rateLimits/read` 取得用量，不直接讀取 `~/.codex/auth.json`。
+- **Claude** 的 status line 同步只將用量百分比、重置時間與更新時間寫入本機快取。如果 Claude Code 已有 status line，AIUsage 會備份設定並保留既有輸出。同步設定會引用 App 所在路徑，請先把 App 放到固定位置。
+- **Claude 即時模式** 需手動啟用。它從 macOS 鑰匙圈讀取 Claude Code 的 access token，透過 Anthropic 的未公開介面查詢用量。到期時由 Claude Code CLI 的 `/usage` 在背景嘗試續期，輪替及儲存憑證由 CLI 負責。若 CLI 確認登入失效，可以從選單重新開啟 Claude Code 的官方登入流程。
 
-需要 macOS 14 或更新版本，以及支援 Swift 6 的 Xcode 或 Command Line Tools。要查詢任一服務的用量，請先安裝對應的 CLI 並在本機登入。 [Claude Code](https://docs.anthropic.com/en/docs/claude-code/getting-started) · [Codex CLI](https://developers.openai.com/codex/cli)
+## 建置與驗證
+
+需要 macOS 14 或更新版本，以及支援 Swift 6 的 Xcode 或 Command Line Tools。
 
 ```sh
 git clone https://github.com/yaoshundennis/ai-usage.git
@@ -25,19 +29,20 @@ cd ai-usage
 open dist/AIUsage.app
 ```
 
-啟動後點選選單列的用量文字，再按「啟用 Claude 同步」。如果 Claude 已有其他 status line，工具會先備份設定，再用共存代理保留原本輸出並同步用量。請在固定路徑啟動 App，Claude 的 status line 設定會引用該路徑。
-
-## 驗證
+執行內建自我測試與本機簽章驗證：
 
 ```sh
-./scripts/build-app.sh
 ./dist/AIUsage.app/Contents/MacOS/AIUsage --self-test
 codesign --verify --deep --strict dist/AIUsage.app
 ```
 
 ## 移除
 
-刪除 `AIUsage.app` 即可移除 App。若曾啟用 Claude 同步，可從 `~/.claude/settings.json` 移除由本工具加入、命令含 `--claude-statusline` 的 `statusLine` 欄位；若原本已有 status line，請以同資料夾的 `settings.backup-<日期>.json` 還原。工具修改設定前一定會先留下這份備份。
+結束 AIUsage，將 `AIUsage.app` 移到垃圾桶。若曾啟用 Claude 同步，請在 `~/.claude/settings.json` 移除 AIUsage 設定的 `statusLine` 欄位。如果原本已有 status line，從同資料夾的 `settings.backup-<日期>.json` 複製原有的 `statusLine` 欄位，保留其他設定。
+
+## 參與與回報
+
+[版本與更新紀錄](https://github.com/yaoshundennis/ai-usage/releases) · [問題回報](https://github.com/yaoshundennis/ai-usage/issues) · [貢獻指南](CONTRIBUTING.md) · [安全性回報](SECURITY.md)
 
 ## 授權
 

@@ -1,0 +1,23 @@
+name: 回報問題
+description: 回報 AIUsage 的安裝、啟動或用量顯示問題
+title: "[Bug] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        請先搜尋現有 issue，並移除記錄或截圖中的存取權杖、帳號資料與私人路徑。
+        涉及安全性或憑證的問題，請透過 [私密漏洞通報](https://github.com/yaoshundennis/ai-usage/security/advisories/new) 提交。
+  - type: input
+    id: environment
+    attributes:
+      label: 使用環境
+      description: 請填寫 AIUsage 版本、macOS 版本、Apple Silicon 或 Intel。與用量有關時，也請附上對應 CLI 的版本。
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: 重現步驟與結果
+      description: 請說明你做了什麼、預期看到什麼，以及實際結果或錯誤訊息。
+    validations:
+      required: true
