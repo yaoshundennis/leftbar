@@ -9,6 +9,7 @@ final class UsageViewModel: ObservableObject {
     @Published var isRefreshing = false
     @Published var setupMessage: String?
     @Published private(set) var isClaudeOAuthEnabled: Bool
+    @Published private(set) var claudeBinding = ClaudeStatuslineInstaller.binding()
     @Published private(set) var isClaudeSigningIn = false
 
     private let codexService: CodexUsageService
@@ -36,10 +37,10 @@ final class UsageViewModel: ObservableObject {
         return "Claude \(claude) · Codex \(codex)"
     }
 
-    var menuSegments: [(name: String, text: String, percent: Double?)] {
+    var menuSegments: [(provider: UsageProvider, text: String, percent: Double?)] {
         [
-            statusSegment(name: "Claude", state: claudeState),
-            statusSegment(name: "Codex", state: codexState),
+            statusSegment(provider: .claude, state: claudeState),
+            statusSegment(provider: .codex, state: codexState),
         ]
     }
 
@@ -163,6 +164,10 @@ final class UsageViewModel: ObservableObject {
         refresh()
     }
 
+    func refreshClaudeBinding() {
+        claudeBinding = ClaudeStatuslineInstaller.binding()
+    }
+
     func installClaudeBridge() {
         do {
             switch try ClaudeStatuslineInstaller.install() {
@@ -177,6 +182,7 @@ final class UsageViewModel: ObservableObject {
             case .installedAlongside(let backup):
                 setupMessage = "Claude 用量同步已和原 status line 共存，備份於 \(backup.lastPathComponent)。請重新啟動 Claude Code。"
             }
+            refreshClaudeBinding()
         } catch {
             setupMessage = error.localizedDescription
         }
@@ -196,26 +202,26 @@ final class UsageViewModel: ObservableObject {
         do {
             claudeState = .loaded(try ClaudeCache.read())
         } catch {
-            claudeState = .unavailable("尚未收到 Claude 用量；啟用同步後，完成一次 Claude Code 回應即可更新。")
+            claudeState = .unavailable("尚未收到 Claude 用量。同步設定完成後，請讓 Claude Code 完成一次回應。")
         }
     }
 
-    private func statusSegment(name: String, state: ProviderLoadState) -> (name: String, text: String, percent: Double?) {
+    private func statusSegment(provider: UsageProvider, state: ProviderLoadState) -> (provider: UsageProvider, text: String, percent: Double?) {
         let (text, value): (String, Double?) = {
             switch state {
             case .loading:
                 return ("…", nil)
             case .loaded(let usage):
-                let percent = name == UsageProvider.claude.rawValue
+                let percent = provider == .claude
                     ? usage.windows.first(where: { $0.id == "claude-seven-day" })?.usedPercent
                     : usage.headlinePercent
                 guard let percent else { return ("--", nil) }
-            return (UsageFormatters.percent(percent), percent)
+                return (UsageFormatters.percent(percent), percent)
             case .unavailable, .authenticationRequired:
                 return ("--", nil)
             }
         }()
-        return (name, text, value)
+        return (provider, text, value)
     }
 
     private func shortValue(for state: ProviderLoadState) -> String {

@@ -180,6 +180,10 @@ enum ClaudeStatuslineInstallError: LocalizedError {
 }
 
 enum ClaudeStatuslineInstaller {
+    enum Binding {
+        case unconfigured, current, needsUpdate
+    }
+
     static var settingsURL: URL {
         if let override = ProcessInfo.processInfo.environment["AI_USAGE_CLAUDE_SETTINGS"], !override.isEmpty {
             return URL(fileURLWithPath: override)
@@ -187,6 +191,27 @@ enum ClaudeStatuslineInstaller {
         return URL(fileURLWithPath: NSHomeDirectory())
             .appendingPathComponent(".claude", isDirectory: true)
             .appendingPathComponent("settings.json")
+    }
+
+    private static func reboundCommand(_ command: String, quotedExecutable: String) -> String? {
+        // Rebind only our generated command, keeping the original proxy backup argument.
+        let bridge = #/'/(?:[^']|'\\'')*/(?:AIUsage|LeftBar)'( --claude-statusline(?:-proxy '(?:[^']|'\\'')+')?)/#
+        guard let match = command.wholeMatch(of: bridge) else { return nil }
+        return quotedExecutable + match.1
+    }
+
+    static func binding(
+        executableURL: URL? = Bundle.main.executableURL,
+        settingsURL: URL = settingsURL
+    ) -> Binding {
+        guard let executableURL,
+              let data = try? Data(contentsOf: settingsURL),
+              let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let line = root["statusLine"] as? [String: Any],
+              let command = line["command"] as? String,
+              let updated = reboundCommand(command, quotedExecutable: shellQuote(executableURL.path))
+        else { return .unconfigured }
+        return updated == command ? .current : .needsUpdate
     }
 
     static func install(
@@ -213,10 +238,7 @@ enum ClaudeStatuslineInstaller {
                       let command = existing["command"] as? String else {
                     throw ClaudeStatuslineInstallError.invalidSettings
                 }
-                // Rebind only our generated command. A proxy must keep its original backup argument.
-                let bridge = #/'/(?:[^']|'\\'')*/(?:AIUsage|LeftBar)'( --claude-statusline(?:-proxy '(?:[^']|'\\'')+')?)/#
-                if let match = command.wholeMatch(of: bridge) {
-                    let updated = quotedExecutable + match.1
+                if let updated = reboundCommand(command, quotedExecutable: quotedExecutable) {
                     if updated == command { return .alreadyInstalled }
                     existing["command"] = updated
                     root["statusLine"] = existing

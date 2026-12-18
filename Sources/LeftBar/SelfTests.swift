@@ -461,7 +461,12 @@ enum SelfTests {
         try originalData.write(to: settings)
 
         let executable = URL(fileURLWithPath: "/Applications/LeftBar.app/Contents/MacOS/LeftBar")
+        func binding() -> ClaudeStatuslineInstaller.Binding {
+            ClaudeStatuslineInstaller.binding(executableURL: executable, settingsURL: settings)
+        }
+        try expect(binding() == .unconfigured, "third-party status line incorrectly treated as linked")
         let result = try ClaudeStatuslineInstaller.install(executableURL: executable, settingsURL: settings)
+        try expect(binding() == .current, "linked proxy still offers setup")
         guard case .installedAlongside(let backup) = result else {
             throw NSError(domain: "LeftBarSelfTest", code: 2, userInfo: [NSLocalizedDescriptionKey: "coexist mode not selected"])
         }
@@ -485,7 +490,9 @@ enum SelfTests {
             let legacy = ["type": "command", "command": "'\(oldPath)' \(suffix)", "refreshInterval": 30] as [String: Any]
             let before = try JSONSerialization.data(withJSONObject: ["statusLine": legacy, "theme": "dark"])
             try before.write(to: settings)
+            try expect(binding() == .needsUpdate, "old path should offer migration")
             let migrated = try ClaudeStatuslineInstaller.install(executableURL: executable, settingsURL: settings)
+            try expect(binding() == .current, "updated bridge still offers setup")
             guard case .installed(let saved?) = migrated else {
                 throw NSError(domain: "LeftBarSelfTest", code: 3, userInfo: [NSLocalizedDescriptionKey: "migration skipped"])
             }

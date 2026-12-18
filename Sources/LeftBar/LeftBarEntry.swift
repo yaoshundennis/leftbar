@@ -84,6 +84,7 @@ final class LeftBarAppDelegate: NSObject, NSApplicationDelegate {
         if popover.isShown {
             popover.performClose(nil)
         } else {
+            model.refreshClaudeBinding()
             popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
             popover.contentViewController?.view.window?.makeKey()
         }
@@ -97,6 +98,7 @@ final class LeftBarAppDelegate: NSObject, NSApplicationDelegate {
         guard let button = statusItem?.button else { return }
         button.image = nil
         button.attributedTitle = menuAttributedTitle()
+        button.setAccessibilityLabel(model.menuTitle)
         button.toolTip = "LeftBar · 點一下查看 Claude 與 Codex 用量"
     }
 
@@ -107,14 +109,21 @@ final class LeftBarAppDelegate: NSObject, NSApplicationDelegate {
 
         for index in segments.indices {
             let segment = segments[index]
-            let text = "\(segment.name) \(segment.text)"
             let percentColor = model.menuColor(for: segment.percent)
             let valueAttrs: [NSAttributedString.Key: Any] = [
                 .font: baseFont,
                 .foregroundColor: percentColor
             ]
 
-            title.append(NSAttributedString(string: text, attributes: valueAttrs))
+            if let icon = segment.provider.logo {
+                let attachment = NSTextAttachment()
+                attachment.image = icon
+                attachment.bounds = NSRect(x: 0, y: -2, width: 14, height: 14)
+                title.append(NSAttributedString(attachment: attachment))
+            } else {
+                title.append(NSAttributedString(string: segment.provider.rawValue, attributes: valueAttrs))
+            }
+            title.append(NSAttributedString(string: " \(segment.text)", attributes: valueAttrs))
 
             if index < segments.count - 1 {
                 title.append(NSAttributedString(string: "  ·  ", attributes: [

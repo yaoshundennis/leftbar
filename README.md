@@ -12,7 +12,7 @@ LeftBar（額度君）在 macOS 選單列顯示 Claude 與 Codex 的訂閱用量
 2. 打開磁碟映像，將 `LeftBar.app` 拖進「應用程式」，再從「應用程式」開啟。
 3. 安裝並登入你要查看用量的 CLI。Codex 用量會自動載入。若要透過 Claude Code 的 status line 同步，在 LeftBar 選單按「啟用 Claude 同步」，再讓 Claude Code 完成一次回應。 [Codex CLI](https://developers.openai.com/codex/cli) · [Claude Code](https://docs.anthropic.com/en/docs/claude-code/getting-started)
 
-從舊版升級且已啟用 Claude 同步時，請先結束舊版，再從「應用程式」開啟 LeftBar，按一次「啟用 Claude 同步」並重新啟動 Claude Code。這會更新執行檔路徑，保留原本的 status line。
+從舊版升級且已啟用 Claude 同步時，請先結束舊版，再從「應用程式」開啟 LeftBar。若看到「更新 Claude 同步路徑」，按一次並重新啟動 Claude Code。這會更新執行檔路徑，保留原本的 status line。已設定同步或即時用量時，選單會隱藏啟用按鈕。
 
 下載版使用 ad hoc 簽章，尚未取得 Apple Developer ID 簽章或公證。若 macOS 提示無法驗證開發者，請先確認下載來源與 SHA-256，再依 Apple 的說明處理，或從原始碼建置。 [Apple 的 macOS App 安全說明](https://support.apple.com/zh-tw/102445)
 

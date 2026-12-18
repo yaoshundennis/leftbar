@@ -1,6 +1,15 @@
 import AppKit
 import SwiftUI
 
+extension UsageProvider {
+    var logo: NSImage? {
+        guard let url = Bundle.main.url(forResource: rawValue + "Logo", withExtension: "svg"),
+              let image = NSImage(contentsOf: url) else { return nil }
+        image.isTemplate = self == .codex
+        return image
+    }
+}
+
 struct UsageMenuContent: View {
     @ObservedObject var model: UsageViewModel
 
@@ -47,23 +56,22 @@ struct UsageMenuContent: View {
                     onSignIn: { model.signInToClaude() },
                     onCancelSignIn: { model.cancelClaudeSignIn() }
                 )
-                if !model.isClaudeOAuthEnabled {
-                    Button("啟用 Claude 即時用量") {
-                        model.enableClaudeOAuthUsage()
+                if model.claudeBinding == .needsUpdate {
+                    Button("更新 Claude 同步路徑") { model.installClaudeBridge() }
+                        .font(.caption)
+                } else if model.claudeBinding == .unconfigured && !model.isClaudeOAuthEnabled {
+                    HStack {
+                        Button("啟用 Claude 即時用量") { model.enableClaudeOAuthUsage() }
+                        Button("啟用 Claude 同步") { model.installClaudeBridge() }
                     }
                     .font(.caption)
                 }
-                HStack {
-                    Button("啟用 Claude 同步") {
-                        model.installClaudeBridge()
+                if case .unavailable = model.claudeState {
+                    Button("開啟 Claude") {
+                        model.openClaude()
                     }
-                    if case .unavailable = model.claudeState {
-                        Button("開啟 Claude") {
-                            model.openClaude()
-                        }
-                    }
+                    .font(.caption)
                 }
-                .font(.caption)
 
                 ProviderCard(provider: .codex, state: model.codexState)
 
@@ -82,7 +90,7 @@ struct UsageMenuContent: View {
 
             HStack {
                 Spacer()
-                Button("結束 LeftBar") {
+                Button("結束") {
                     NSApplication.shared.terminate(nil)
                 }
                 .buttonStyle(GrayButtonStyle())
@@ -132,10 +140,13 @@ struct ProviderCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack {
-                Circle()
-                    .fill(providerTint)
-                    .frame(width: 8, height: 8)
-                    .accessibilityHidden(true)
+                if let logo = provider.logo {
+                    Image(nsImage: logo)
+                        .resizable()
+                        .interpolation(.high)
+                        .frame(width: 18, height: 18)
+                        .accessibilityHidden(true)
+                }
                 Text(provider.rawValue)
                     .font(.subheadline.weight(.semibold))
                 Spacer()
