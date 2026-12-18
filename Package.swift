@@ -3,15 +3,15 @@
 import PackageDescription
 
 let package = Package(
-    name: "AIUsage",
+    name: "LeftBar",
     platforms: [.macOS(.v14)],
     products: [
-        .executable(name: "AIUsage", targets: ["AIUsage"]),
+        .executable(name: "LeftBar", targets: ["LeftBar"]),
     ],
     targets: [
         .executableTarget(
-            name: "AIUsage",
-            path: "Sources/AIUsage"
+            name: "LeftBar",
+            path: "Sources/LeftBar"
         ),
     ]
 )

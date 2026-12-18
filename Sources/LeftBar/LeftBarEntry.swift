@@ -3,7 +3,7 @@ import Combine
 import SwiftUI
 
 @main
-enum AIUsageEntry {
+enum LeftBarEntry {
     static func main() {
         if CommandLine.arguments.contains("--claude-statusline") {
             Foundation.exit(ClaudeStatuslineBridge.run())
@@ -37,7 +37,7 @@ enum AIUsageEntry {
         }
         MainActor.assumeIsolated {
             let application = NSApplication.shared
-            let delegate = AIUsageAppDelegate()
+            let delegate = LeftBarAppDelegate()
             application.delegate = delegate
             application.run()
             withExtendedLifetime(delegate) {}
@@ -46,7 +46,7 @@ enum AIUsageEntry {
 }
 
 @MainActor
-final class AIUsageAppDelegate: NSObject, NSApplicationDelegate {
+final class LeftBarAppDelegate: NSObject, NSApplicationDelegate {
     let model = UsageViewModel()
     private var statusItem: NSStatusItem?
     private let popover = NSPopover()
@@ -97,7 +97,7 @@ final class AIUsageAppDelegate: NSObject, NSApplicationDelegate {
         guard let button = statusItem?.button else { return }
         button.image = nil
         button.attributedTitle = menuAttributedTitle()
-        button.toolTip = "點一下查看 Claude 與 Codex 用量"
+        button.toolTip = "LeftBar · 點一下查看 Claude 與 Codex 用量"
     }
 
     private func menuAttributedTitle() -> NSAttributedString {

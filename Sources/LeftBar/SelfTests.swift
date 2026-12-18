@@ -26,7 +26,7 @@ enum SelfTests {
 
     @MainActor
     private static func testExpiredCredentialHidesCachedUsage() async throws {
-        let suite = "aiusage-view-test-\(UUID().uuidString)"
+        let suite = "leftbar-view-test-\(UUID().uuidString)"
         defer { UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite) }
         let service = ClaudeOAuthUsageService(defaultsSuiteName: suite, readToken: {
             throw ClaudeOAuthUsageError.authenticationExpired
@@ -66,7 +66,7 @@ enum SelfTests {
 
     @MainActor
     private static func testTemporaryRefreshFailureDoesNotRequestLogin() async throws {
-        let suite = "aiusage-temporary-refresh-test-\(UUID().uuidString)"
+        let suite = "leftbar-temporary-refresh-test-\(UUID().uuidString)"
         defer { UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite) }
         let cached = ProviderUsage(provider: .claude, windows: [
             UsageWindow(id: "claude-seven-day", label: "7天", usedPercent: 92, durationMinutes: 10_080, resetsAt: nil)
@@ -99,7 +99,7 @@ enum SelfTests {
     }
 
     private static func testClaudeAuthenticationRecovery() async throws {
-        let suite = "aiusage-self-test-\(UUID().uuidString)"
+        let suite = "leftbar-self-test-\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suite)!
         defer { defaults.removePersistentDomain(forName: suite) }
         let configuration = URLSessionConfiguration.ephemeral
@@ -139,7 +139,7 @@ enum SelfTests {
     @MainActor
     private static func testClaudeLoginProcess() async throws {
         let manager = FileManager.default
-        let directory = manager.temporaryDirectory.appendingPathComponent("aiusage-login-test-\(UUID().uuidString)")
+        let directory = manager.temporaryDirectory.appendingPathComponent("leftbar-login-test-\(UUID().uuidString)")
         try manager.createDirectory(at: directory, withIntermediateDirectories: true)
         defer { try? manager.removeItem(at: directory) }
         let executable = directory.appendingPathComponent("claude")
@@ -175,7 +175,7 @@ enum SelfTests {
     }
 
     private static func testClaudeAutomaticRenewal() async throws {
-        let suite = "aiusage-renewal-test-\(UUID().uuidString)"
+        let suite = "leftbar-renewal-test-\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suite)!
         defer {
             defaults.removePersistentDomain(forName: suite)
@@ -306,7 +306,7 @@ enum SelfTests {
 
     private static func testClaudeRefreshProcess() async throws {
         let manager = FileManager.default
-        let directory = manager.temporaryDirectory.appendingPathComponent("aiusage-refresh-test-\(UUID().uuidString)")
+        let directory = manager.temporaryDirectory.appendingPathComponent("leftbar-refresh-test-\(UUID().uuidString)")
         try manager.createDirectory(at: directory, withIntermediateDirectories: true)
         defer { try? manager.removeItem(at: directory) }
         let executable = directory.appendingPathComponent("claude")
@@ -444,7 +444,7 @@ enum SelfTests {
     private static func testClaudeCoexistInstaller() throws {
         let manager = FileManager.default
         let directory = manager.temporaryDirectory
-            .appendingPathComponent("ai-usage-self-test-\(UUID().uuidString)", isDirectory: true)
+            .appendingPathComponent("leftbar-self-test-\(UUID().uuidString)", isDirectory: true)
         let settings = directory.appendingPathComponent("settings.json")
         defer { try? manager.removeItem(at: directory) }
         try manager.createDirectory(at: directory, withIntermediateDirectories: true)
@@ -460,10 +460,10 @@ enum SelfTests {
         let originalData = try JSONSerialization.data(withJSONObject: original, options: [.prettyPrinted])
         try originalData.write(to: settings)
 
-        let executable = URL(fileURLWithPath: "/Applications/AIUsage.app/Contents/MacOS/AIUsage")
+        let executable = URL(fileURLWithPath: "/Applications/LeftBar.app/Contents/MacOS/LeftBar")
         let result = try ClaudeStatuslineInstaller.install(executableURL: executable, settingsURL: settings)
         guard case .installedAlongside(let backup) = result else {
-            throw NSError(domain: "AIUsageSelfTest", code: 2, userInfo: [NSLocalizedDescriptionKey: "coexist mode not selected"])
+            throw NSError(domain: "LeftBarSelfTest", code: 2, userInfo: [NSLocalizedDescriptionKey: "coexist mode not selected"])
         }
 
         let installedData = try Data(contentsOf: settings)
@@ -479,11 +479,31 @@ enum SelfTests {
         let backedUp = try JSONSerialization.jsonObject(with: backupData) as? [String: Any]
         let backedUpStatusLine = backedUp?["statusLine"] as? [String: Any]
         try expect(backedUpStatusLine?["command"] as? String == "printf original", "original status line was not preserved")
+
+        let oldPath = "/Applications/AIUsage.app/Contents/MacOS/AIUsage"
+        for suffix in ["--claude-statusline", "--claude-statusline-proxy '\(backup.path)'"] {
+            let legacy = ["type": "command", "command": "'\(oldPath)' \(suffix)", "refreshInterval": 30] as [String: Any]
+            let before = try JSONSerialization.data(withJSONObject: ["statusLine": legacy, "theme": "dark"])
+            try before.write(to: settings)
+            let migrated = try ClaudeStatuslineInstaller.install(executableURL: executable, settingsURL: settings)
+            guard case .installed(let saved?) = migrated else {
+                throw NSError(domain: "LeftBarSelfTest", code: 3, userInfo: [NSLocalizedDescriptionKey: "migration skipped"])
+            }
+            let savedData = try Data(contentsOf: saved)
+            try expect(savedData == before, "migration backup changed")
+            let updated = try JSONSerialization.jsonObject(with: Data(contentsOf: settings)) as? [String: Any]
+            let line = updated?["statusLine"] as? [String: Any]
+            try expect(line?["command"] as? String == "'\(executable.path)' \(suffix)", "bridge path or backup changed")
+            try expect(line?["refreshInterval"] as? Int == 30, "migration lost interval")
+            try expect(updated?["theme"] as? String == "dark", "migration lost other settings")
+            let retry = try ClaudeStatuslineInstaller.install(executableURL: executable, settingsURL: settings)
+            try expect(retry == .alreadyInstalled, "migration was not idempotent")
+        }
     }
 
     private static func expect(_ condition: @autoclosure () -> Bool, _ message: String) throws {
         if !condition() {
-            throw NSError(domain: "AIUsageSelfTest", code: 1, userInfo: [NSLocalizedDescriptionKey: message])
+            throw NSError(domain: "LeftBarSelfTest", code: 1, userInfo: [NSLocalizedDescriptionKey: message])
         }
     }
 }

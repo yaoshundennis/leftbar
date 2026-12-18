@@ -18,7 +18,7 @@ enum ClaudeLoginError: LocalizedError {
 }
 
 /// Let the official CLI own the browser callback and credential storage.
-/// AIUsage never handles authorization codes or refresh tokens.
+/// LeftBar never handles authorization codes or refresh tokens.
 @MainActor
 final class ClaudeLoginService {
     private var process: Process?

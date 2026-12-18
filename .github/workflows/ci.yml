@@ -1,4 +1,4 @@
-name: macOS CI
+name: LeftBar macOS CI
 
 on:
   push:
@@ -20,9 +20,9 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
-      - name: Build the app
+      - name: Build LeftBar
         run: ./scripts/build-app.sh
       - name: Run self-tests and verify signing
         run: |
-          ./dist/AIUsage.app/Contents/MacOS/AIUsage --self-test
-          codesign --verify --deep --strict dist/AIUsage.app
+          ./dist/LeftBar.app/Contents/MacOS/LeftBar --self-test
+          codesign --verify --deep --strict dist/LeftBar.app

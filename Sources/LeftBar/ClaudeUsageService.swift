@@ -1,6 +1,7 @@
 import Foundation
 
 enum ClaudeCache {
+    // Keep existing installations' cached usage across the rename.
     static let directoryName = "AIUsageMenu"
     static let fileName = "claude-usage.json"
 
@@ -195,6 +196,7 @@ enum ClaudeStatuslineInstaller {
         guard let executableURL else { throw ClaudeStatuslineInstallError.executableUnavailable }
         let manager = FileManager.default
         let settings = overrideSettingsURL ?? settingsURL
+        let quotedExecutable = shellQuote(executableURL.path)
         var root: [String: Any] = [:]
         var backupURL: URL?
         var existingStatusLine: [String: Any]?
@@ -206,28 +208,36 @@ enum ClaudeStatuslineInstaller {
             }
             root = decoded
 
-            if let existing = root["statusLine"] as? [String: Any],
-               let command = existing["command"] as? String {
-                if command.contains("--claude-statusline") || command.contains("--claude-statusline-proxy") {
-                    return .alreadyInstalled
+            if let statusLine = root["statusLine"], !(statusLine is NSNull) {
+                guard var existing = statusLine as? [String: Any],
+                      let command = existing["command"] as? String else {
+                    throw ClaudeStatuslineInstallError.invalidSettings
                 }
-                existingStatusLine = existing
+                // Rebind only our generated command. A proxy must keep its original backup argument.
+                let bridge = #/'/(?:[^']|'\\'')*/(?:AIUsage|LeftBar)'( --claude-statusline(?:-proxy '(?:[^']|'\\'')+')?)/#
+                if let match = command.wholeMatch(of: bridge) {
+                    let updated = quotedExecutable + match.1
+                    if updated == command { return .alreadyInstalled }
+                    existing["command"] = updated
+                    root["statusLine"] = existing
+                } else {
+                    existingStatusLine = existing
+                }
             }
 
             let formatter = ISO8601DateFormatter()
             let stamp = formatter.string(from: Date()).replacingOccurrences(of: ":", with: "-")
-            let candidate = settings.deletingLastPathComponent().appendingPathComponent("settings.backup-\(stamp).json")
+            let candidate = settings.deletingLastPathComponent().appendingPathComponent("settings.backup-\(stamp)-\(UUID().uuidString).json")
             try manager.copyItem(at: settings, to: candidate)
             backupURL = candidate
         } else {
             try manager.createDirectory(at: settings.deletingLastPathComponent(), withIntermediateDirectories: true)
         }
 
-        let quotedExecutable = shellQuote(executableURL.path)
         if var existingStatusLine, let backupURL {
             existingStatusLine["command"] = "\(quotedExecutable) --claude-statusline-proxy \(shellQuote(backupURL.path))"
             root["statusLine"] = existingStatusLine
-        } else {
+        } else if root["statusLine"] == nil || root["statusLine"] is NSNull {
             root["statusLine"] = [
                 "type": "command",
                 "command": "\(quotedExecutable) --claude-statusline",

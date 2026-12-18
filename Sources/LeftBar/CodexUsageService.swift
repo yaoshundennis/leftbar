@@ -69,7 +69,7 @@ struct CodexUsageService: Sendable {
         }
 
         writeLine(
-            "{\"method\":\"initialize\",\"id\":0,\"params\":{\"clientInfo\":{\"name\":\"eutunia_usage_menu\",\"title\":\"Eutunia AI Usage Menu\",\"version\":\"0.1.0\"}}}",
+            "{\"method\":\"initialize\",\"id\":0,\"params\":{\"clientInfo\":{\"name\":\"leftbar\",\"title\":\"LeftBar\",\"version\":\"0.2.8\"}}}",
             to: input.fileHandleForWriting
         )
 

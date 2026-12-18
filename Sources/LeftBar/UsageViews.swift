@@ -13,7 +13,7 @@ struct UsageMenuContent: View {
                         .interpolation(.high)
                         .frame(width: 30, height: 30)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("AI 用量")
+                        Text("LeftBar")
                             .font(.headline)
                         Text("最後更新：\(model.lastUpdateText) · 每 5 分鐘更新")
                             .font(.caption)
@@ -53,17 +53,17 @@ struct UsageMenuContent: View {
                     }
                     .font(.caption)
                 }
-                if case .unavailable = model.claudeState {
-                    HStack {
-                        Button("啟用 Claude 同步") {
-                            model.installClaudeBridge()
-                        }
+                HStack {
+                    Button("啟用 Claude 同步") {
+                        model.installClaudeBridge()
+                    }
+                    if case .unavailable = model.claudeState {
                         Button("開啟 Claude") {
                             model.openClaude()
                         }
                     }
-                        .font(.caption)
                 }
+                .font(.caption)
 
                 ProviderCard(provider: .codex, state: model.codexState)
 
@@ -82,7 +82,7 @@ struct UsageMenuContent: View {
 
             HStack {
                 Spacer()
-                Button("結束") {
+                Button("結束 LeftBar") {
                     NSApplication.shared.terminate(nil)
                 }
                 .buttonStyle(GrayButtonStyle())

@@ -151,7 +151,7 @@ final class UsageViewModel: ObservableObject {
     func enableClaudeOAuthUsage() {
         let alert = NSAlert()
         alert.messageText = "啟用 Claude 即時用量？"
-        alert.informativeText = "AI 用量會讀取 macOS Keychain 中的 Claude Code access token，只在記憶體中用來向 Anthropic 查詢帳號用量。憑證到期時，會透過官方 Claude Code 的 /usage 指令在背景續期；refresh token 的傳送、輪替與儲存由官方 CLI 處理。授權確定失效時才需要重新登入。權杖不會被顯示或寫入紀錄。用量查詢使用 Anthropic 未公開的相容端點，未來可能失效。"
+        alert.informativeText = "LeftBar 會讀取 macOS Keychain 中的 Claude Code access token，只在記憶體中用來向 Anthropic 查詢帳號用量。憑證到期時，會透過官方 Claude Code 的 /usage 指令在背景續期；refresh token 的傳送、輪替與儲存由官方 CLI 處理。授權確定失效時才需要重新登入。權杖不會被顯示或寫入紀錄。用量查詢使用 Anthropic 未公開的相容端點，未來可能失效。"
         alert.alertStyle = .informational
         alert.addButton(withTitle: "同意並啟用")
         alert.addButton(withTitle: "取消")
