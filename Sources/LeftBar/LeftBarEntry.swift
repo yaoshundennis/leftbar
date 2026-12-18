@@ -99,7 +99,6 @@ final class LeftBarAppDelegate: NSObject, NSApplicationDelegate {
         button.image = nil
         button.attributedTitle = menuAttributedTitle()
         button.setAccessibilityLabel(model.menuTitle)
-        button.toolTip = "LeftBar · 點一下查看 Claude 與 Codex 用量"
     }
 
     private func menuAttributedTitle() -> NSAttributedString {
