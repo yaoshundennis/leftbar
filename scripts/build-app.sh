@@ -2,7 +2,7 @@
 set -euo pipefail
 
 PROJECT_DIR="${0:A:h:h}"
-APP_DIR="$PROJECT_DIR/dist/LeftBar.app"
+APP_DIR="${LEFTBAR_BUILD_DIR:-$PROJECT_DIR/dist}/LeftBar.app"
 
 build_args=(-c release --package-path "$PROJECT_DIR" "$@")
 swift build "${build_args[@]}"
