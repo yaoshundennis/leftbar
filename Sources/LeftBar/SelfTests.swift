@@ -345,6 +345,7 @@ enum SelfTests {
     static func run() -> Int32 {
         do {
             try testCodexParser()
+            try testWriteToExitedChild()
             try testClaudeRateLimitParser()
             try testClaudeOAuthParser()
             try testClaudeCredentialsParser()
@@ -371,6 +372,13 @@ enum SelfTests {
         try expect(usage.windows[0].name == nil && usage.windows[0].durationMinutes == 10_080, "wrong primary label")
         try expect(usage.windows[0].usedPercent == 4, "wrong primary percent")
         try expect(usage.windows[1].name == "Spark" && usage.windows[1].durationMinutes == 300, "wrong named label")
+    }
+
+    private static func testWriteToExitedChild() throws {
+        let pipe = Pipe()
+        try pipe.fileHandleForReading.close()
+        // Without protection this ends the whole process, so reaching the next test is the check.
+        pipe.fileHandleForWriting.writeToChild(Data("x".utf8))
     }
 
     private static func testTranslations() throws {

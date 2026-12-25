@@ -146,7 +146,7 @@ enum ClaudeStatuslineProxy {
 
         do {
             try process.run()
-            inputPipe.fileHandleForWriting.write(input)
+            inputPipe.fileHandleForWriting.writeToChild(input)
             try? inputPipe.fileHandleForWriting.close()
             process.waitUntilExit()
             return process.terminationStatus

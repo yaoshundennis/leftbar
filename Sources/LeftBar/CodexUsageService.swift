@@ -181,7 +181,7 @@ struct CodexUsageService: Sendable {
     }
 
     private static func writeLine(_ text: String, to handle: FileHandle) {
-        handle.write(Data((text + "\n").utf8))
+        handle.writeToChild(Data((text + "\n").utf8))
     }
 
     private static func readLine(from handle: FileHandle) -> Data? {
@@ -203,5 +203,14 @@ private final class ProcessBox: @unchecked Sendable {
 
     init(_ process: Process) {
         self.process = process
+    }
+}
+
+extension FileHandle {
+    /// A child process may exit before reading its input. A plain write would then end LeftBar,
+    /// through SIGPIPE or an uncatchable exception. Callers detect the failure from the child's output.
+    func writeToChild(_ data: Data) {
+        _ = fcntl(fileDescriptor, F_SETNOSIGPIPE, 1)
+        try? write(contentsOf: data)
     }
 }
