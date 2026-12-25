@@ -108,7 +108,7 @@ struct ClaudeOAuthUsageService: Sendable {
         request.timeoutInterval = 15
         request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         request.setValue("oauth-2025-04-20", forHTTPHeaderField: "anthropic-beta")
-        request.setValue("LeftBar/0.2.10", forHTTPHeaderField: "User-Agent")
+        request.setValue("LeftBar/0.3.0", forHTTPHeaderField: "User-Agent")
 
         let (data, response) = try await session.data(for: request)
         guard let http = response as? HTTPURLResponse else {

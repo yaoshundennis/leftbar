@@ -69,7 +69,7 @@ struct CodexUsageService: Sendable {
         }
 
         writeLine(
-            "{\"method\":\"initialize\",\"id\":0,\"params\":{\"clientInfo\":{\"name\":\"leftbar\",\"title\":\"LeftBar\",\"version\":\"0.2.10\"}}}",
+            "{\"method\":\"initialize\",\"id\":0,\"params\":{\"clientInfo\":{\"name\":\"leftbar\",\"title\":\"LeftBar\",\"version\":\"0.3.0\"}}}",
             to: input.fileHandleForWriting
         )
 
