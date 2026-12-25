@@ -38,7 +38,7 @@ enum SelfTests {
             claudeOAuthService: service, claudeOAuthEnabledOverride: true
         )
         let stale = ProviderUsage(provider: .claude, windows: [
-            UsageWindow(id: "claude-seven-day", label: "7天", usedPercent: 92, durationMinutes: 10_080, resetsAt: nil)
+            UsageWindow(id: "claude-seven-day", usedPercent: 92, durationMinutes: 10_080, resetsAt: nil)
         ], fetchedAt: .distantPast, source: "test cache")
         model.claudeState = .loaded(stale)
         model.refresh()
@@ -69,8 +69,8 @@ enum SelfTests {
         let suite = "leftbar-temporary-refresh-test-\(UUID().uuidString)"
         defer { UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite) }
         let cached = ProviderUsage(provider: .claude, windows: [
-            UsageWindow(id: "claude-seven-day", label: "7天", usedPercent: 92, durationMinutes: 10_080, resetsAt: nil)
-        ], fetchedAt: Date(), source: "Claude 帳號即時用量（相容模式）")
+            UsageWindow(id: "claude-seven-day", usedPercent: 92, durationMinutes: 10_080, resetsAt: nil)
+        ], fetchedAt: Date(), source: UsageSource.claudeLive)
         let service = ClaudeOAuthUsageService(
             defaultsSuiteName: suite,
             readToken: { throw ClaudeOAuthUsageError.accessTokenExpired },
@@ -107,8 +107,8 @@ enum SelfTests {
         let session = URLSession(configuration: configuration)
         defer { session.invalidateAndCancel() }
         let cached = ProviderUsage(provider: .claude, windows: [
-            UsageWindow(id: "claude-seven-day", label: "7天", usedPercent: 92, durationMinutes: 10_080, resetsAt: nil)
-        ], fetchedAt: Date(), source: "Claude 帳號即時用量（相容模式）")
+            UsageWindow(id: "claude-seven-day", usedPercent: 92, durationMinutes: 10_080, resetsAt: nil)
+        ], fetchedAt: Date(), source: UsageSource.claudeLive)
         let service = ClaudeOAuthUsageService(
             session: session, defaultsSuiteName: suite,
             readToken: { "test-token" }, readCache: { cached },
@@ -349,7 +349,8 @@ enum SelfTests {
             try testClaudeOAuthParser()
             try testClaudeCredentialsParser()
             try testRemainingPercent()
-            try testRemainingTime()
+            try testTranslations()
+            try testLegacyCache()
             try testClaudeCoexistInstaller()
             print("SELF TEST PASS")
             return 0
@@ -367,24 +368,53 @@ enum SelfTests {
         let usage = try CodexUsageService.parseResponse(Data(json.utf8), fetchedAt: Date(timeIntervalSince1970: 100))
         try expect(usage.provider == .codex, "wrong provider")
         try expect(usage.windows.count == 3, "wrong window count")
-        try expect(usage.windows[0].label == "7天", "wrong primary label")
+        try expect(usage.windows[0].name == nil && usage.windows[0].durationMinutes == 10_080, "wrong primary label")
         try expect(usage.windows[0].usedPercent == 4, "wrong primary percent")
-        try expect(usage.windows[1].label == "Spark · 5 小時", "wrong named label")
+        try expect(usage.windows[1].name == "Spark" && usage.windows[1].durationMinutes == 300, "wrong named label")
     }
 
-    private static func testRemainingTime() throws {
-        let now = Date(timeIntervalSince1970: 1_000)
-        let result = UsageFormatters.remaining(
-            until: Date(timeIntervalSince1970: 1_000 + 7_260),
-            now: now
-        )
-        try expect(result == "2小時 1分後", "wrong remaining time")
+    private static func testTranslations() throws {
+        let rows = L10n.rows(in: L10n.source)
+        try expect(!rows.isEmpty, "translations.tsv is missing from the app bundle")
+        let languages = Array(rows[0].dropFirst(2))
+        let declared = Bundle.main.object(forInfoDictionaryKey: "CFBundleLocalizations") as? [String] ?? []
+        try expect(Set(languages) == Set(declared), "translations.tsv and CFBundleLocalizations list different languages")
+        try expect(languages.contains(L10n.language), "macOS picked a language without translations")
+
+        let keys = rows.dropFirst().map { $0[0] }
+        try expect(Set(keys).count == keys.count, "translations.tsv has a duplicate key")
+        let difference = Set(keys).symmetricDifference(L10nKey.allCases.map(\.rawValue))
+        try expect(difference.isEmpty, "keys differ between translations.tsv and L10nKey: \(difference.sorted())")
+        for row in rows.dropFirst() {
+            try expect(row.count == rows[0].count, "\(row[0]) has \(row.count) columns, expected \(rows[0].count)")
+            let placeholders = row.dropFirst(2).map { $0.matches(of: #/\{\w+\}/#).map { String($0.output) }.sorted() }
+            for (index, text) in row.dropFirst(2).enumerated() {
+                try expect(!text.trimmingCharacters(in: .whitespaces).isEmpty, "\(row[0]) has no \(languages[index]) text")
+                try expect(!text.hasPrefix("\""), "\(row[0]) was quoted by a spreadsheet app")
+                try expect(placeholders[index] == placeholders[0], "\(row[0]) has different placeholders in \(languages[index])")
+            }
+        }
+        try expect(UsageFormatters.windowLabel(minutes: 10_080, language: "en") == "7 days", "wrong English label")
+        try expect(UsageFormatters.windowLabel(minutes: 300, language: "zh-Hant") == "5 小時", "wrong Chinese label")
+        try expect(L10n.text(.quit, language: "xx") == L10n.text(.quit, language: "en"), "missing English fallback")
+    }
+
+    private static func testLegacyCache() throws {
+        let json = """
+        {"provider":"Claude","fetchedAt":100,"source":"Claude 帳號即時用量（相容模式）","windows":[
+        {"id":"claude-seven-day","label":"7天","usedPercent":34,"durationMinutes":10080},
+        {"id":"claude-fable-seven-day","label":"Fable · 7天","usedPercent":56,"durationMinutes":10080}]}
+        """
+        let usage = try JSONDecoder().decode(ProviderUsage.self, from: Data(json.utf8))
+        try expect(UsageSource.isClaudeLive(usage.source), "0.2.10 cache source was not recognized")
+        try expect(usage.windows.map(\.name) == [nil, "Fable"], "0.2.10 cache labels were not migrated")
+        let copy = try JSONDecoder().decode(ProviderUsage.self, from: JSONEncoder().encode(usage))
+        try expect(copy == usage, "usage cache did not round-trip")
     }
 
     private static func testRemainingPercent() throws {
         let window = UsageWindow(
             id: "remaining",
-            label: "5 小時",
             usedPercent: 48,
             durationMinutes: 300,
             resetsAt: nil
@@ -436,8 +466,8 @@ enum SelfTests {
             "claude-seven-day",
             "claude-fable-seven-day",
         ], "wrong Claude windows")
-        try expect(windows[1].label == "7天", "aggregate weekly limit was mislabeled")
-        try expect(windows[2].label == "Fable · 7 天", "Fable label missing")
+        try expect(windows[1].name == nil, "aggregate weekly limit was mislabeled")
+        try expect(windows[2].name == "Fable", "Fable label missing")
         try expect(windows[2].usedPercent == 56, "wrong Fable percent")
     }
 

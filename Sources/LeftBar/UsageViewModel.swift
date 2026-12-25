@@ -102,7 +102,7 @@ final class UsageViewModel: ObservableObject {
                         setupMessage = nil
                     } else {
                         refreshClaudeCache()
-                        setupMessage = "Claude 即時更新失敗：\(error.localizedDescription) 暫時顯示最近快取。"
+                        setupMessage = L10n.text(.liveUpdateFailed, ["error": error.localizedDescription])
                     }
                 }
             }
@@ -137,7 +137,7 @@ final class UsageViewModel: ObservableObject {
             } catch {
                 isClaudeSigningIn = false
                 claudeState = .authenticationRequired(
-                    error is CancellationError ? "登入已取消。" : error.localizedDescription
+                    error is CancellationError ? L10n.text(.signInCancelled) : error.localizedDescription
                 )
             }
             claudeLoginTask = nil
@@ -151,16 +151,16 @@ final class UsageViewModel: ObservableObject {
 
     func enableClaudeOAuthUsage() {
         let alert = NSAlert()
-        alert.messageText = "啟用 Claude 即時用量？"
-        alert.informativeText = "LeftBar 會讀取 macOS Keychain 中的 Claude Code access token，只在記憶體中用來向 Anthropic 查詢帳號用量。憑證到期時，會透過官方 Claude Code 的 /usage 指令在背景續期；refresh token 的傳送、輪替與儲存由官方 CLI 處理。授權確定失效時才需要重新登入。權杖不會被顯示或寫入紀錄。用量查詢使用 Anthropic 未公開的相容端點，未來可能失效。"
+        alert.messageText = L10n.text(.liveUsageTitle)
+        alert.informativeText = L10n.text(.liveUsageDetails)
         alert.alertStyle = .informational
-        alert.addButton(withTitle: "同意並啟用")
-        alert.addButton(withTitle: "取消")
+        alert.addButton(withTitle: L10n.text(.agreeAndEnable))
+        alert.addButton(withTitle: L10n.text(.cancel))
         guard alert.runModal() == .alertFirstButtonReturn else { return }
 
         UserDefaults.standard.set(true, forKey: Self.claudeOAuthEnabledKey)
         isClaudeOAuthEnabled = true
-        setupMessage = "Claude 即時用量已啟用。macOS 詢問鑰匙圈權限時，請選擇允許。"
+        setupMessage = L10n.text(.liveUsageEnabled)
         refresh()
     }
 
@@ -172,15 +172,15 @@ final class UsageViewModel: ObservableObject {
         do {
             switch try ClaudeStatuslineInstaller.install() {
             case .alreadyInstalled:
-                setupMessage = "Claude 用量同步已設定。完成一次 Claude Code 回應後即可顯示。"
+                setupMessage = L10n.text(.syncAlreadySet)
             case .installed(let backup):
                 if let backup {
-                    setupMessage = "Claude 用量同步已啟用，原設定備份於 \(backup.lastPathComponent)。請重新啟動 Claude Code。"
+                    setupMessage = L10n.text(.syncEnabledWithBackup, ["file": backup.lastPathComponent])
                 } else {
-                    setupMessage = "Claude 用量同步已啟用。請重新啟動 Claude Code。"
+                    setupMessage = L10n.text(.syncEnabled)
                 }
             case .installedAlongside(let backup):
-                setupMessage = "Claude 用量同步已和原 status line 共存，備份於 \(backup.lastPathComponent)。請重新啟動 Claude Code。"
+                setupMessage = L10n.text(.syncEnabledAlongside, ["file": backup.lastPathComponent])
             }
             refreshClaudeBinding()
         } catch {
@@ -202,7 +202,7 @@ final class UsageViewModel: ObservableObject {
         do {
             claudeState = .loaded(try ClaudeCache.read())
         } catch {
-            claudeState = .unavailable("尚未收到 Claude 用量。同步設定完成後，請讓 Claude Code 完成一次回應。")
+            claudeState = .unavailable(L10n.text(.noClaudeUsageYet))
         }
     }
 

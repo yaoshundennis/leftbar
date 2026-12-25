@@ -8,11 +8,11 @@ enum ClaudeLoginError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .cliNotFound:
-            return "找不到 Claude Code，請先安裝 Claude Code 再登入。"
+            return L10n.text(.loginCLINotFound)
         case .failed:
-            return "登入未完成，請再試一次。"
+            return L10n.text(.loginFailed)
         case .timedOut:
-            return "登入等待逾時，請重新登入。"
+            return L10n.text(.loginTimedOut)
         }
     }
 }

@@ -1,0 +1,54 @@
+key	使用位置	zh-Hant	en	zh-Hans	ja
+refreshNow	面板右上角重新整理按鈕的提示	立即更新	Refresh now	立即更新	今すぐ更新
+lastUpdated	面板標題下方；{time} 是時間	最後更新：{time} · 每 5 分鐘更新	Updated {time} · every 5 min	上次更新：{time} · 每 5 分钟更新	最終更新：{time} · 5分ごとに更新
+quit	面板右下角按鈕	結束	Quit	退出	終了
+updateSyncPath	App 換位置後出現的按鈕	更新 Claude 同步路徑	Update Claude sync path	更新 Claude 同步路径	Claude の同期パスを更新
+enableLiveUsage	首次設定按鈕	啟用 Claude 即時用量	Enable live Claude usage	启用 Claude 实时用量	Claude のライブ取得を有効化
+enableSync	首次設定按鈕	啟用 Claude 同步	Enable Claude sync	启用 Claude 同步	Claude の同期を有効化
+openClaude	沒有用量資料時的按鈕	開啟 Claude	Open Claude	打开 Claude	Claude を開く
+cancel	取消按鈕（登入、確認視窗共用）	取消	Cancel	取消	キャンセル
+signInAgain	登入失效時的主要按鈕	重新登入 Claude	Sign in to Claude again	重新登录 Claude	Claude に再ログイン
+signInInBrowser	登入進行中的說明	請在瀏覽器完成登入，完成後會自動更新用量。	Finish signing in in your browser. Usage will update automatically.	请在浏览器中完成登录，完成后会自动更新用量。	ブラウザでログインを完了してください。完了後、使用量は自動的に更新されます。
+waitingForSignIn	登入進行中的狀態	等待登入完成…	Waiting for sign-in…	等待登录完成…	ログインの完了を待っています…
+statusUpdating	卡片右上角狀態	更新中	Updating	更新中	更新中
+statusDisconnected	卡片右上角狀態	未連線	Not connected	未连接	未接続
+statusSigningIn	卡片右上角狀態	登入中	Signing in	登录中	ログイン中
+statusSignInRequired	卡片右上角狀態	需要登入	Sign-in required	需要登录	ログインが必要
+resetsAt	用量條下方；{time} 是日期與時間	重置時間 {time}	Resets {time}	重置时间 {time}	リセット {time}
+windowUnknown	用量週期名稱，長度不明時	用量	Usage	用量	使用量
+windowDays	用量週期名稱；{count} 是天數	{count} 天	{count} days	{count} 天	{count}日間
+windowHours	用量週期名稱；{count} 是小時數	{count} 小時	{count} hr	{count} 小时	{count}時間
+windowMinutes	用量週期名稱；{count} 是分鐘數	{count} 分鐘	{count} min	{count} 分钟	{count}分間
+liveUsageTitle	啟用即時用量確認視窗的標題	啟用 Claude 即時用量？	Enable live Claude usage?	启用 Claude 实时用量？	Claude のライブ取得を有効にしますか？
+liveUsageDetails	啟用即時用量確認視窗的授權說明；改動時要核對實際行為	LeftBar 會讀取 macOS Keychain 中的 Claude Code access token，只在記憶體中用來向 Anthropic 查詢帳號用量。憑證到期時，會透過官方 Claude Code 的 /usage 指令在背景續期；refresh token 的傳送、輪替與儲存由官方 CLI 處理。授權確定失效時才需要重新登入。權杖不會被顯示或寫入紀錄。用量查詢使用 Anthropic 未公開的相容端點，未來可能失效。	LeftBar reads the Claude Code access token from your macOS Keychain and uses it only in memory to ask Anthropic for your account usage. When the token expires, it is renewed in the background through the official Claude Code /usage command; the official CLI handles sending, rotating, and storing the refresh token. You only need to sign in again if authorization is confirmed to be no longer valid. Tokens are never displayed or logged. Usage is fetched from an undocumented Anthropic endpoint that may stop working in the future.	LeftBar 会读取 macOS 钥匙串中的 Claude Code access token，仅在内存中用于向 Anthropic 查询账号用量。凭证到期时，会通过官方 Claude Code 的 /usage 命令在后台续期；refresh token 的发送、轮换与存储由官方 CLI 处理。只有确认授权已失效时才需要重新登录。令牌不会被显示或写入日志。用量查询使用 Anthropic 未公开的兼容端点，将来可能失效。	LeftBar は macOS のキーチェーンから Claude Code の access token を読み取り、Anthropic にアカウントの使用量を問い合わせるためにメモリ上でのみ使用します。トークンの期限が切れると、公式 Claude Code の /usage コマンドを通じてバックグラウンドで更新します。refresh token の送信、ローテーション、保存は公式 CLI が行います。再ログインが必要になるのは、認証の失効が確認された場合だけです。トークンが表示されたり、ログに記録されたりすることはありません。使用量の取得には Anthropic の非公開エンドポイントを使用しており、将来利用できなくなる可能性があります。
+agreeAndEnable	啟用即時用量確認視窗的同意按鈕	同意並啟用	Agree and Enable	同意并启用	同意して有効化
+liveUsageEnabled	啟用即時用量後的提示	Claude 即時用量已啟用。macOS 詢問鑰匙圈權限時，請選擇允許。	Live Claude usage is on. If macOS asks for Keychain access, choose Allow.	Claude 实时用量已启用。macOS 询问钥匙串权限时，请选择允许。	Claude のライブ取得を有効にしました。macOS がキーチェーンへのアクセスを確認したら、「許可」を選択してください。
+liveUpdateFailed	即時更新失敗；{error} 是完整的錯誤句子	Claude 即時更新失敗：{error} 暫時顯示最近快取。	Live Claude update failed: {error} Showing the latest cached usage for now.	Claude 实时更新失败：{error} 暂时显示最近缓存。	Claude のライブ更新に失敗しました：{error} 直近のキャッシュを表示しています。
+syncAlreadySet	按啟用同步後的提示	Claude 用量同步已設定。完成一次 Claude Code 回應後即可顯示。	Claude sync is already set up. Usage will appear after Claude Code completes a response.	Claude 用量同步已设置。Claude Code 完成一次回应后即可显示。	Claude の同期は設定済みです。Claude Code が一度応答を完了すると表示されます。
+syncEnabledWithBackup	按啟用同步後的提示；{file} 是備份檔名	Claude 用量同步已啟用，原設定備份於 {file}。請重新啟動 Claude Code。	Claude sync is on. Your previous settings were backed up to {file}. Restart Claude Code.	Claude 用量同步已启用，原设置备份于 {file}。请重新启动 Claude Code。	Claude の同期を有効にしました。元の設定は {file} にバックアップしました。Claude Code を再起動してください。
+syncEnabled	按啟用同步後的提示	Claude 用量同步已啟用。請重新啟動 Claude Code。	Claude sync is on. Restart Claude Code.	Claude 用量同步已启用。请重新启动 Claude Code。	Claude の同期を有効にしました。Claude Code を再起動してください。
+syncEnabledAlongside	原本已有 status line 時的提示；{file} 是備份檔名	Claude 用量同步已和原 status line 共存，備份於 {file}。請重新啟動 Claude Code。	Claude sync is on alongside your existing status line. Settings were backed up to {file}. Restart Claude Code.	Claude 用量同步已与原 status line 共存，备份于 {file}。请重新启动 Claude Code。	既存の status line を残したまま Claude の同期を有効にしました。設定は {file} にバックアップしました。Claude Code を再起動してください。
+noClaudeUsageYet	還沒有 Claude 用量時的說明	尚未收到 Claude 用量。同步設定完成後，請讓 Claude Code 完成一次回應。	No Claude usage yet. After setting up sync, let Claude Code complete a response.	尚未收到 Claude 用量。同步设置完成后，请让 Claude Code 完成一次回应。	Claude の使用量をまだ受信していません。同期の設定後、Claude Code で一度応答を完了させてください。
+signInCancelled	取消登入後的說明	登入已取消。	Sign-in was cancelled.	登录已取消。	ログインをキャンセルしました。
+loginCLINotFound	登入錯誤	找不到 Claude Code，請先安裝 Claude Code 再登入。	Claude Code was not found. Install it, then sign in.	找不到 Claude Code，请先安装 Claude Code 再登录。	Claude Code が見つかりません。インストールしてからログインしてください。
+loginFailed	登入錯誤	登入未完成，請再試一次。	Sign-in was not completed. Try again.	登录未完成，请重试。	ログインが完了しませんでした。もう一度お試しください。
+loginTimedOut	登入錯誤	登入等待逾時，請重新登入。	Sign-in timed out. Sign in again.	登录等待超时，请重新登录。	ログインがタイムアウトしました。もう一度ログインしてください。
+claudeCredentialsNotFound	Claude 用量錯誤	找不到 Claude Code 登入資料，請先登入 Claude Code。	Claude Code sign-in was not found. Sign in to Claude Code first.	找不到 Claude Code 登录信息，请先登录 Claude Code。	Claude Code のログイン情報が見つかりません。先に Claude Code にログインしてください。
+claudeCredentialsDenied	Claude 用量錯誤	未取得 Claude Keychain 權限。	Keychain access for Claude was not granted.	未取得 Claude 钥匙串权限。	Claude のキーチェーンへのアクセスが許可されていません。
+claudeCredentialsInvalid	Claude 用量錯誤	Claude Code 登入資料格式無法辨識。	The Claude Code sign-in data is in an unrecognized format.	无法识别 Claude Code 登录信息的格式。	Claude Code のログイン情報の形式を認識できません。
+claudeAuthExpired	Claude 用量錯誤	Claude 登入授權已失效，請重新登入。	Your Claude authorization is no longer valid. Sign in again.	Claude 登录授权已失效，请重新登录。	Claude の認証が失効しました。もう一度ログインしてください。
+claudeRenewalPending	Claude 用量錯誤	Claude 背景續期暫時未完成，會自動重試。	Claude background renewal has not finished yet. LeftBar will retry automatically.	Claude 后台续期暂时未完成，会自动重试。	Claude のバックグラウンド更新がまだ完了していません。自動的に再試行します。
+claudeInvalidResponse	Claude 用量錯誤	Claude 沒有回傳可辨識的用量。	Claude did not return recognizable usage data.	Claude 没有返回可识别的用量。	Claude から認識できる使用量が返されませんでした。
+claudeRateLimited	Claude 用量錯誤；{time} 是可重試的時間	Claude 暫時限制更新，預計 {time} 後自動重試。	Claude is temporarily limiting updates. LeftBar will retry after {time}.	Claude 暂时限制更新，预计 {time} 后自动重试。	Claude の更新が一時的に制限されています。{time} 以降に自動的に再試行します。
+claudeServerError	Claude 用量錯誤；{status} 是 HTTP 代碼	Claude 即時用量暫時無法讀取（HTTP {status}）。	Live Claude usage is temporarily unavailable (HTTP {status}).	Claude 实时用量暂时无法读取（HTTP {status}）。	Claude のライブ使用量を一時的に取得できません（HTTP {status}）。
+claudeServerErrorDetail	同上，{detail} 是伺服器原文	Claude 即時用量暫時無法讀取（HTTP {status}）：{detail}。	Live Claude usage is temporarily unavailable (HTTP {status}): {detail}.	Claude 实时用量暂时无法读取（HTTP {status}）：{detail}。	Claude のライブ使用量を一時的に取得できません（HTTP {status}）：{detail}。
+claudeSettingsInvalid	啟用同步時的錯誤	Claude 設定檔格式無法辨識。	The Claude settings file is in an unrecognized format.	无法识别 Claude 设置文件的格式。	Claude の設定ファイルの形式を認識できません。
+appExecutableNotFound	啟用同步時的錯誤	找不到目前 App 的執行檔。	The LeftBar executable was not found.	找不到当前 App 的可执行文件。	LeftBar の実行ファイルが見つかりません。
+codexNotFound	Codex 用量錯誤	找不到 Codex CLI	Codex CLI was not found	找不到 Codex CLI	Codex CLI が見つかりません
+codexLaunchFailed	Codex 用量錯誤；{error} 是系統原文	無法啟動 Codex：{error}	Could not start Codex: {error}	无法启动 Codex：{error}	Codex を起動できません：{error}
+codexInvalidResponse	Codex 用量錯誤	Codex 沒有回傳可辨識的用量	Codex did not return recognizable usage data	Codex 没有返回可识别的用量	Codex から認識できる使用量が返されませんでした
+codexServerError	Codex 用量錯誤；{error} 是 Codex 原文	Codex 回報錯誤：{error}	Codex reported an error: {error}	Codex 报告错误：{error}	Codex がエラーを返しました：{error}
+unknownError	伺服器沒有附原因時	未知錯誤	Unknown error	未知错误	不明なエラー
+statusLineNoData	Claude Code 終端機底部的 status line	Claude 用量等待資料	Claude usage: waiting for data	Claude 用量等待数据	Claude 使用量：データ待ち
+statusLineFirstResponse	status line；{model} 是模型名稱	{model} · 用量等待首次回應	{model} · usage appears after first response	{model} · 用量等待首次回应	{model} · 使用量は初回の応答後に表示
+statusLineWaiting	status line；{model} 是模型名稱	{model} · 用量等待資料	{model} · waiting for usage data	{model} · 用量等待数据	{model} · 使用量データ待ち

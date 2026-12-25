@@ -14,23 +14,23 @@ enum ClaudeOAuthUsageError: LocalizedError, Equatable {
     var errorDescription: String? {
         switch self {
         case .credentialsNotFound:
-            return "找不到 Claude Code 登入資料，請先登入 Claude Code。"
+            return L10n.text(.claudeCredentialsNotFound)
         case .credentialsDenied:
-            return "未取得 Claude Keychain 權限。"
+            return L10n.text(.claudeCredentialsDenied)
         case .invalidCredentials:
-            return "Claude Code 登入資料格式無法辨識。"
+            return L10n.text(.claudeCredentialsInvalid)
         case .authenticationExpired:
-            return "Claude 登入授權已失效，請重新登入。"
+            return L10n.text(.claudeAuthExpired)
         case .accessTokenExpired, .credentialRefreshUnavailable:
-            return "Claude 背景續期暫時未完成，會自動重試。"
+            return L10n.text(.claudeRenewalPending)
         case .invalidResponse:
-            return "Claude 沒有回傳可辨識的用量。"
+            return L10n.text(.claudeInvalidResponse)
         case .rateLimited(let retryAt):
             let time = DateFormatter.localizedString(from: retryAt, dateStyle: .none, timeStyle: .short)
-            return "Claude 暫時限制更新，預計 \(time) 後自動重試。"
+            return L10n.text(.claudeRateLimited, ["time": time])
         case .serverError(let status, let detail):
-            let suffix = detail.map { "：\($0)" } ?? ""
-            return "Claude 即時用量暫時無法讀取（HTTP \(status)）\(suffix)。"
+            guard let detail else { return L10n.text(.claudeServerError, ["status": "\(status)"]) }
+            return L10n.text(.claudeServerErrorDetail, ["status": "\(status)", "detail": detail])
         }
     }
 
@@ -67,7 +67,7 @@ struct ClaudeOAuthUsageService: Sendable {
             throw ClaudeOAuthUsageError.rateLimited(retryAt)
         }
         if !forceRefresh, let cached = try? readCache(),
-           cached.source == "Claude 帳號即時用量（相容模式）",
+           UsageSource.isClaudeLive(cached.source),
            now.timeIntervalSince(cached.fetchedAt) < Self.minimumFetchInterval {
             return cached
         }
@@ -143,7 +143,6 @@ struct ClaudeOAuthUsageService: Sendable {
             root["five_hour"],
             fallback: rateLimits?["five_hour"],
             id: "claude-five-hour",
-            label: "5 小時",
             minutes: 300
         ) {
             windows.append(window)
@@ -152,23 +151,22 @@ struct ClaudeOAuthUsageService: Sendable {
             root["seven_day"],
             fallback: rateLimits?["seven_day"],
             id: "claude-seven-day",
-            label: "7天",
             minutes: 10_080
         ) {
             windows.append(window)
         }
 
         let namedWeeklyWindows: [(String, String, String)] = [
-            ("seven_day_fable", "claude-fable-seven-day", "Fable · 7天"),
-            ("seven_day_opus", "claude-opus-seven-day", "Opus · 7天"),
-            ("seven_day_sonnet", "claude-sonnet-seven-day", "Sonnet · 7天"),
+            ("seven_day_fable", "claude-fable-seven-day", "Fable"),
+            ("seven_day_opus", "claude-opus-seven-day", "Opus"),
+            ("seven_day_sonnet", "claude-sonnet-seven-day", "Sonnet"),
         ]
-        for (key, id, label) in namedWeeklyWindows {
+        for (key, id, name) in namedWeeklyWindows {
             if let window = parseWindow(
                 root[key],
                 fallback: nil,
                 id: id,
-                label: label,
+                name: name,
                 minutes: 10_080
             ) {
                 windows.append(window)
@@ -182,7 +180,7 @@ struct ClaudeOAuthUsageService: Sendable {
             provider: .claude,
             windows: windows,
             fetchedAt: fetchedAt,
-            source: "Claude 帳號即時用量（相容模式）"
+            source: UsageSource.claudeLive
         )
     }
 
@@ -257,7 +255,7 @@ struct ClaudeOAuthUsageService: Sendable {
         _ raw: Any?,
         fallback: Any?,
         id: String,
-        label: String,
+        name: String? = nil,
         minutes: Int
     ) -> UsageWindow? {
         guard let item = (raw as? [String: Any]) ?? (fallback as? [String: Any]) else {
@@ -269,7 +267,7 @@ struct ClaudeOAuthUsageService: Sendable {
         guard let percent else { return nil }
         return UsageWindow(
             id: id,
-            label: label,
+            name: name,
             usedPercent: percent,
             durationMinutes: minutes,
             resetsAt: parseDate(item["resets_at"] ?? item["resetsAt"])

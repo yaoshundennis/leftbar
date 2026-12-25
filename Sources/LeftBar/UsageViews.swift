@@ -24,7 +24,7 @@ struct UsageMenuContent: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("LeftBar")
                             .font(.headline)
-                        Text("最後更新：\(model.lastUpdateText) · 每 5 分鐘更新")
+                        Text(L10n.text(.lastUpdated, ["time": model.lastUpdateText]))
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
@@ -36,7 +36,7 @@ struct UsageMenuContent: View {
                     }
                     .buttonStyle(.borderless)
                     .disabled(model.isRefreshing)
-                    .help("立即更新")
+                    .help(L10n.text(.refreshNow))
                 }
             }
             .padding(.horizontal, 16)
@@ -57,17 +57,17 @@ struct UsageMenuContent: View {
                     onCancelSignIn: { model.cancelClaudeSignIn() }
                 )
                 if model.claudeBinding == .needsUpdate {
-                    Button("更新 Claude 同步路徑") { model.installClaudeBridge() }
+                    Button(L10n.text(.updateSyncPath)) { model.installClaudeBridge() }
                         .font(.caption)
                 } else if model.claudeBinding == .unconfigured && !model.isClaudeOAuthEnabled {
                     HStack {
-                        Button("啟用 Claude 即時用量") { model.enableClaudeOAuthUsage() }
-                        Button("啟用 Claude 同步") { model.installClaudeBridge() }
+                        Button(L10n.text(.enableLiveUsage)) { model.enableClaudeOAuthUsage() }
+                        Button(L10n.text(.enableSync)) { model.installClaudeBridge() }
                     }
                     .font(.caption)
                 }
                 if case .unavailable = model.claudeState {
-                    Button("開啟 Claude") {
+                    Button(L10n.text(.openClaude)) {
                         model.openClaude()
                     }
                     .font(.caption)
@@ -90,7 +90,7 @@ struct UsageMenuContent: View {
 
             HStack {
                 Spacer()
-                Button("結束") {
+                Button(L10n.text(.quit)) {
                     NSApplication.shared.terminate(nil)
                 }
                 .buttonStyle(GrayButtonStyle())
@@ -164,20 +164,20 @@ struct ProviderCard: View {
                     .fixedSize(horizontal: false, vertical: true)
             case .authenticationRequired(let message):
                 VStack(alignment: .leading, spacing: 10) {
-                    Text(isSigningIn ? "請在瀏覽器完成登入，完成後會自動更新用量。" : message)
+                    Text(isSigningIn ? L10n.text(.signInInBrowser) : message)
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                     if isSigningIn {
                         HStack {
                             ProgressView().controlSize(.small)
-                            Text("等待登入完成…").font(.caption)
+                            Text(L10n.text(.waitingForSignIn)).font(.caption)
                             Spacer()
-                            Button("取消", action: onCancelSignIn).font(.caption)
+                            Button(L10n.text(.cancel), action: onCancelSignIn).font(.caption)
                         }
                     } else {
                         Button(action: onSignIn) {
-                            Label("重新登入 Claude", systemImage: "arrow.up.right.square")
+                            Label(L10n.text(.signInAgain), systemImage: "arrow.up.right.square")
                                 .frame(maxWidth: .infinity)
                         }
                         .buttonStyle(.borderedProminent)
@@ -212,11 +212,11 @@ struct ProviderCard: View {
     private var statusText: some View {
         switch state {
         case .loading:
-            Text("更新中")
+            Text(L10n.text(.statusUpdating))
         case .unavailable:
-            Text("未連線")
+            Text(L10n.text(.statusDisconnected))
         case .authenticationRequired:
-            Text(isSigningIn ? "登入中" : "需要登入")
+            Text(isSigningIn ? L10n.text(.statusSigningIn) : L10n.text(.statusSignInRequired))
         case .loaded(let usage):
             Text(usage.headlinePercent.map(UsageFormatters.percent) ?? "--")
         }
@@ -238,7 +238,7 @@ struct UsageWindowRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack {
-                Text(displayLabel)
+                Text(window.label)
                     .font(.caption)
                     .lineLimit(1)
                 Spacer()
@@ -249,20 +249,13 @@ struct UsageWindowRow: View {
                 ProgressView(value: window.clampedPercent, total: 100)
                     .tint(tint)
                 if let reset = window.resetsAt {
-                    Text("重置時間 \(UsageFormatters.resetDate.string(from: reset))")
+                    Text(L10n.text(.resetsAt, ["time": UsageFormatters.resetDate.string(from: reset)]))
                         .font(.caption2.monospacedDigit())
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                 }
             }
         }
-    }
-
-    private var displayLabel: String {
-        if ["Claude 7 天", "Claude 7天", "7 天"].contains(window.label) {
-            return "7天"
-        }
-        return window.label
     }
 
     private var tint: Color {

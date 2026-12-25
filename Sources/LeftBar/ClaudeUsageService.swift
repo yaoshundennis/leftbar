@@ -35,7 +35,7 @@ enum ClaudeCache {
             provider: .claude,
             windows: windows,
             fetchedAt: Date(),
-            source: "Claude Code 官方 status line"
+            source: UsageSource.claudeStatusLine
         )
         try? write(usage)
     }
@@ -45,7 +45,7 @@ enum ClaudeStatuslineBridge {
     static func run() -> Int32 {
         let input = FileHandle.standardInput.readDataToEndOfFile()
         let summary = ingest(input)
-        print(summary ?? "Claude 用量等待資料")
+        print(summary ?? L10n.text(.statusLineNoData))
         return 0
     }
 
@@ -58,13 +58,13 @@ enum ClaudeStatuslineBridge {
 
         let model = ((root["model"] as? [String: Any])?["display_name"] as? String) ?? "Claude"
         guard let limits = root["rate_limits"] as? [String: Any] else {
-            return "\(model) · 用量等待首次回應"
+            return L10n.text(.statusLineFirstResponse, ["model": model])
         }
 
         let windows = parseWindows(from: limits)
 
         guard !windows.isEmpty else {
-            return "\(model) · 用量等待資料"
+            return L10n.text(.statusLineWaiting, ["model": model])
         }
 
         ClaudeCache.writeSnapshot(windows: windows)
@@ -77,7 +77,6 @@ enum ClaudeStatuslineBridge {
         if let fiveHour = parseWindow(
             limits["five_hour"],
             id: "claude-five-hour",
-            label: "5 小時",
             minutes: 300
         ) {
             windows.append(fiveHour)
@@ -85,7 +84,6 @@ enum ClaudeStatuslineBridge {
         if let sevenDay = parseWindow(
             limits["seven_day"],
             id: "claude-seven-day",
-            label: "7天",
             minutes: 10_080
         ) {
             windows.append(sevenDay)
@@ -97,7 +95,7 @@ enum ClaudeStatuslineBridge {
         if let fable = parseWindow(
             fableRaw,
             id: "claude-fable-seven-day",
-            label: "Fable · 7 天",
+            name: "Fable",
             minutes: 10_080
         ) {
             windows.append(fable)
@@ -105,7 +103,7 @@ enum ClaudeStatuslineBridge {
         return windows
     }
 
-    private static func parseWindow(_ raw: Any?, id: String, label: String, minutes: Int) -> UsageWindow? {
+    private static func parseWindow(_ raw: Any?, id: String, name: String? = nil, minutes: Int) -> UsageWindow? {
         guard
             let item = raw as? [String: Any],
             let percent = (item["used_percentage"] as? NSNumber)?.doubleValue
@@ -113,7 +111,7 @@ enum ClaudeStatuslineBridge {
         let timestamp = (item["resets_at"] as? NSNumber)?.doubleValue
         return UsageWindow(
             id: id,
-            label: label,
+            name: name,
             usedPercent: percent,
             durationMinutes: minutes,
             resetsAt: timestamp.map(Date.init(timeIntervalSince1970:))
@@ -124,7 +122,7 @@ enum ClaudeStatuslineBridge {
 enum ClaudeStatuslineProxy {
     static func run(backupPath: String?) -> Int32 {
         let input = FileHandle.standardInput.readDataToEndOfFile()
-        let fallback = ClaudeStatuslineBridge.ingest(input) ?? "Claude 用量等待資料"
+        let fallback = ClaudeStatuslineBridge.ingest(input) ?? L10n.text(.statusLineNoData)
 
         guard
             let backupPath,
@@ -172,9 +170,9 @@ enum ClaudeStatuslineInstallError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .invalidSettings:
-            return "Claude 設定檔格式無法辨識。"
+            return L10n.text(.claudeSettingsInvalid)
         case .executableUnavailable:
-            return "找不到目前 App 的執行檔。"
+            return L10n.text(.appExecutableNotFound)
         }
     }
 }
