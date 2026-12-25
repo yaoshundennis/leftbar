@@ -9,13 +9,13 @@ enum CodexUsageError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .executableNotFound:
-            return "找不到 Codex CLI"
+            return L10n.text(.codexNotFound)
         case .launchFailed(let message):
-            return "無法啟動 Codex：\(message)"
+            return L10n.text(.codexLaunchFailed, ["error": message])
         case .invalidResponse:
-            return "Codex 沒有回傳可辨識的用量"
+            return L10n.text(.codexInvalidResponse)
         case .serverError(let message):
-            return "Codex 回報錯誤：\(message)"
+            return L10n.text(.codexServerError, ["error": message])
         }
     }
 }
@@ -69,7 +69,7 @@ struct CodexUsageService: Sendable {
         }
 
         writeLine(
-            "{\"method\":\"initialize\",\"id\":0,\"params\":{\"clientInfo\":{\"name\":\"leftbar\",\"title\":\"LeftBar\",\"version\":\"0.2.10\"}}}",
+            "{\"method\":\"initialize\",\"id\":0,\"params\":{\"clientInfo\":{\"name\":\"leftbar\",\"title\":\"LeftBar\",\"version\":\"0.3.0\"}}}",
             to: input.fileHandleForWriting
         )
 
@@ -114,7 +114,7 @@ struct CodexUsageService: Sendable {
 
         guard let response else { throw CodexUsageError.invalidResponse }
         if let error = response["error"] as? [String: Any] {
-            throw CodexUsageError.serverError(error["message"] as? String ?? "未知錯誤")
+            throw CodexUsageError.serverError(error["message"] as? String ?? L10n.text(.unknownError))
         }
         guard let result = response["result"] as? [String: Any] else {
             throw CodexUsageError.invalidResponse
@@ -138,7 +138,7 @@ struct CodexUsageService: Sendable {
         }
 
         guard !windows.isEmpty else { throw CodexUsageError.invalidResponse }
-        return ProviderUsage(provider: .codex, windows: windows, fetchedAt: fetchedAt, source: "Codex 官方 app-server")
+        return ProviderUsage(provider: .codex, windows: windows, fetchedAt: fetchedAt, source: UsageSource.codex)
     }
 
     private static func parseWindows(
@@ -154,11 +154,9 @@ struct CodexUsageService: Sendable {
 
             let minutes = (item["windowDurationMins"] as? NSNumber)?.intValue
             let timestamp = (item["resetsAt"] as? NSNumber)?.doubleValue
-            let windowName = UsageFormatters.windowLabel(minutes: minutes)
-            let label = displayName == "Codex" ? windowName : "\(displayName) · \(windowName)"
             return UsageWindow(
                 id: "\(bucketID)-\(role)",
-                label: label,
+                name: displayName == "Codex" ? nil : displayName,
                 usedPercent: percent,
                 durationMinutes: minutes,
                 resetsAt: timestamp.map(Date.init(timeIntervalSince1970:))
@@ -183,7 +181,7 @@ struct CodexUsageService: Sendable {
     }
 
     private static func writeLine(_ text: String, to handle: FileHandle) {
-        handle.write(Data((text + "\n").utf8))
+        handle.writeToChild(Data((text + "\n").utf8))
     }
 
     private static func readLine(from handle: FileHandle) -> Data? {
@@ -205,5 +203,14 @@ private final class ProcessBox: @unchecked Sendable {
 
     init(_ process: Process) {
         self.process = process
+    }
+}
+
+extension FileHandle {
+    /// A child process may exit before reading its input. A plain write would then end LeftBar,
+    /// through SIGPIPE or an uncatchable exception. Callers detect the failure from the child's output.
+    func writeToChild(_ data: Data) {
+        _ = fcntl(fileDescriptor, F_SETNOSIGPIPE, 1)
+        try? write(contentsOf: data)
     }
 }

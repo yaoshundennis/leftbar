@@ -1,30 +1,38 @@
-# LeftBar 額度君
+# LeftBar
 
-以前是電池焦慮，現在是 token 焦慮。
+English | [繁體中文](README.zh-TW.md)
 
-LeftBar（額度君）在 macOS 選單列顯示 Claude 與 Codex 的訂閱用量和重置時間。Claude 在寫 code、Codex 在旁邊跑的時候，瞄一眼右上角就知道用到幾 %、幾點重置，不用再點來點去查用量。
+We used to have battery anxiety. Now we have token anxiety.
+
+LeftBar shows your Claude and Codex subscription usage and reset times in the macOS menu bar. While Claude writes code and Codex runs alongside it, a glance at the top right tells you how much you have used and when it resets.
 
 [![macOS CI](https://github.com/yaoshundennis/leftbar/actions/workflows/ci.yml/badge.svg)](https://github.com/yaoshundennis/leftbar/actions/workflows/ci.yml)
 
-## 安裝與使用
+## Install and use
 
-1. 在 macOS 14 或更新版本上，從 [最新版本](https://github.com/yaoshundennis/leftbar/releases/latest) 下載 `.dmg`。同一份安裝檔適用於 Apple Silicon 與 Intel Mac。
-2. 若已有舊版，先結束它。打開磁碟映像，將 `LeftBar.app` 拖進「應用程式」。若 Finder 詢問是否取代同名 App，選「取代」。退出磁碟映像，再從「應用程式」開啟 LeftBar。
-3. 安裝並登入你要查看用量的 CLI。Codex 用量會自動載入。若要透過 Claude Code 的 status line 同步，在 LeftBar 選單按「啟用 Claude 同步」，再讓 Claude Code 完成一次回應。 [Codex CLI](https://developers.openai.com/codex/cli) · [Claude Code](https://docs.anthropic.com/en/docs/claude-code/getting-started)
+1. On macOS 14 or later, download the `.dmg` from the [latest release](https://github.com/yaoshundennis/leftbar/releases/latest). The same file works on Apple silicon and Intel Macs.
+2. If you have an older version, quit it first. Open the disk image and drag `LeftBar.app` into Applications. If Finder asks whether to replace the existing app, choose Replace. Eject the disk image, then open LeftBar from Applications.
+3. Install and sign in to the CLI whose usage you want to see. Codex usage loads automatically. To sync through the Claude Code status line, click "Enable Claude sync" in the LeftBar menu, then let Claude Code complete a response. [Codex CLI](https://developers.openai.com/codex/cli) · [Claude Code](https://docs.anthropic.com/en/docs/claude-code/getting-started)
 
-**從 AIUsage 升級**時，舊版與新版檔名不同，Finder 會保留兩份。若看到「更新 Claude 同步路徑」，按一次並重新啟動 Claude Code。這會更新執行檔路徑，保留原本的 status line。確認 LeftBar 用量顯示及同步正常後，將舊的 `AIUsage.app` 移到垃圾桶。若要備份，請壓縮成 ZIP 保存，以免搜尋時出現多個 App 圖示。已設定同步或即時用量時，選單會隱藏啟用按鈕。
+**Upgrading from AIUsage:** the app was renamed, so Finder keeps both copies. If you see "Update Claude sync path", click it once and restart Claude Code. This updates the executable path and keeps your existing status line. Once LeftBar shows usage and sync works, move the old `AIUsage.app` to the Trash. If you want a backup, keep it as a ZIP so that search does not show two app icons. The setup buttons are hidden once sync or live usage is configured.
 
-下載版使用 ad hoc 簽章，尚未取得 Apple Developer ID 簽章或公證。若 macOS 提示無法驗證開發者，請先確認下載來源與 SHA-256，再依 Apple 的說明處理，或從原始碼建置。 [Apple 的 macOS App 安全說明](https://support.apple.com/zh-tw/102445)
+The download is ad hoc signed. It does not yet have an Apple Developer ID signature or notarization. If macOS says it cannot verify the developer, check the download source and SHA-256 first, then follow Apple's instructions or build from source. [Apple's guide to opening apps safely](https://support.apple.com/en-us/102445)
 
-## 用量資料與隱私
+## Languages
 
-- **Codex** 透過 `codex app-server` 的 `account/rateLimits/read` 取得用量，不直接讀取 `~/.codex/auth.json`。
-- **Claude** 的 status line 同步只將用量百分比、重置時間與更新時間寫入本機快取。如果 Claude Code 已有 status line，LeftBar 會備份設定並保留既有輸出。同步設定會引用 App 所在路徑，請先把 App 放到固定位置。
-- **Claude 即時模式** 需手動啟用。它從 macOS 鑰匙圈讀取 Claude Code 的 access token，透過 Anthropic 的未公開介面查詢用量。到期時由 Claude Code CLI 的 `/usage` 在背景嘗試續期，輪替及儲存憑證由 CLI 負責。若 CLI 確認登入失效，可以從選單重新開啟 Claude Code 的官方登入流程。
+LeftBar supports English, Traditional Chinese, Simplified Chinese, and Japanese. It follows your macOS language and falls back to English. To change only LeftBar, open System Settings > General > Language & Region > Applications, add LeftBar, choose a language, and reopen the app.
 
-## 建置與驗證
+All interface text is in one [translation table](Resources/translations.tsv). See [Translating LeftBar](CONTRIBUTING.md#translating-leftbar) to change it or add a language. The Japanese text has not been reviewed by a native speaker, and corrections are welcome.
 
-需要 macOS 14 或更新版本，以及支援 Swift 6 的 Xcode 或 Command Line Tools。
+## Usage data and privacy
+
+- **Codex** usage comes from `account/rateLimits/read` in `codex app-server`. LeftBar does not read `~/.codex/auth.json` directly.
+- **Claude** status line sync writes only usage percentages, reset times, and the update time to a local cache. If Claude Code already has a status line, LeftBar backs up the settings and keeps the existing output. The sync setting refers to the app's path, so put the app in its permanent location first.
+- **Live Claude usage** must be turned on manually. It reads the Claude Code access token from the macOS Keychain and queries an undocumented Anthropic endpoint. When the token expires, the Claude Code CLI's `/usage` command tries to renew it in the background, and the CLI handles credential rotation and storage. If the CLI confirms that the sign-in is no longer valid, you can restart Claude Code's official sign-in flow from the menu.
+
+## Build and verify
+
+You need macOS 14 or later and Xcode or Command Line Tools with Swift 6 support.
 
 ```sh
 git clone https://github.com/yaoshundennis/leftbar.git
@@ -33,23 +41,23 @@ cd leftbar
 open dist/LeftBar.app
 ```
 
-執行內建自我測試與本機簽章驗證：
+Run the built-in self-test and verify the local signature:
 
 ```sh
 ./dist/LeftBar.app/Contents/MacOS/LeftBar --self-test
 codesign --verify --deep --strict dist/LeftBar.app
 ```
 
-若只要製作安裝檔，請使用完整的 Xcode 工具鏈，直接執行 `./scripts/build-release.sh`。打包完成後只會新增 DMG 和 SHA-256 校驗檔。若先前執行過 `build-app.sh`，`dist/LeftBar.app` 仍會保留。確認已從「應用程式」啟動且同步正常後，可移除這份建置副本，避免 Spotlight 顯示重複圖示。
+To build only the installer, run `./scripts/build-release.sh` with the full Xcode toolchain. It adds only a DMG and a SHA-256 checksum file. If you ran `build-app.sh` earlier, `dist/LeftBar.app` stays in place. After you have opened LeftBar from Applications and confirmed that sync works, you can delete that build copy so Spotlight does not show a duplicate icon.
 
-## 移除
+## Uninstall
 
-結束 LeftBar，將 `LeftBar.app` 移到垃圾桶。若曾啟用 Claude 同步，請在 `~/.claude/settings.json` 找到指向 `LeftBar.app/Contents/MacOS/LeftBar` 的 `statusLine`。若指令含 `--claude-statusline-proxy`，從該參數指定的備份檔複製原本的 `statusLine` 覆蓋此欄位。若指令只有 `--claude-statusline`，移除此欄位。保留其他設定，然後重新啟動 Claude Code。
+Quit LeftBar and move `LeftBar.app` to the Trash. If you enabled Claude sync, find the `statusLine` in `~/.claude/settings.json` that points to `LeftBar.app/Contents/MacOS/LeftBar`. If the command contains `--claude-statusline-proxy`, copy the original `statusLine` from the backup file named in that argument over this field. If the command has only `--claude-statusline`, remove the field. Keep the other settings, then restart Claude Code.
 
-## 參與與回報
+## Contribute and report issues
 
-[版本與更新紀錄](https://github.com/yaoshundennis/leftbar/releases) · [問題回報](https://github.com/yaoshundennis/leftbar/issues) · [貢獻指南](CONTRIBUTING.md) · [安全性回報](SECURITY.md)
+[Releases](https://github.com/yaoshundennis/leftbar/releases) · [Issues](https://github.com/yaoshundennis/leftbar/issues) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
 
-## 授權
+## License
 
-本專案採用 [MIT License](LICENSE)。Claude 與 Codex 名稱用於說明支援的服務。
+LeftBar is available under the [MIT License](LICENSE). The names Claude and Codex are used to describe the supported services.
